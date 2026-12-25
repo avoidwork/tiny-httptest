@@ -3,7 +3,7 @@
  *
  * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
- * @version 4.0.13
+ * @version 4.1.0
  */
 import http from'node:http';import https from'node:https';import zlib from'node:zlib';import {URL}from'node:url';import {coerce}from'tiny-coerce';import {createRequire}from'module';/** Matches the GET, HEAD, OPTIONS allow header. */
 /** Matches the content-type header in a comma-separated list. */
