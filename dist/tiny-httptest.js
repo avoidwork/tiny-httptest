@@ -83,7 +83,7 @@ const LOCALHOST = "http://localhost";
 /** Invalid HTTP method error message. */
 const INVALID_HTTP_METHOD = "Invalid HTTP method";
 /** Unexpected value error message template. */
-const UNEXPECTED_TYPE_A_B = "Unexpected %TYPE value: %A !== %B";
+const UNEXPECTED_TYPE_A_B = "Unexpected %TYPE: expected %A, received %B";
 /** Type placeholder. */
 const TYPE = "%TYPE";
 /** A placeholder. */
@@ -275,7 +275,7 @@ class HTTPTest {
 		this.status = this.res.statusCode;
 
 		if (status && this.status !== status) {
-			this.test(this.status, status, this.warning(STATUS, this.status, status));
+			this.test(this.status, status, this.warning(STATUS, status, this.status));
 		}
 
 		if (this.status >= 400) {
@@ -292,7 +292,7 @@ class HTTPTest {
 				this.test(
 					v,
 					this.headers[k],
-					this.warning(`${HEADER} "${k}"`, v, coerce(this.headers[k]), k),
+					this.warning(`${HEADER} "${k}"`, v, coerce(this.headers[k])),
 				),
 			);
 
@@ -304,7 +304,7 @@ class HTTPTest {
 		}
 
 		if (body) {
-			this.test(body, this.body, this.warning(BODY, this.body, body));
+			this.test(body, this.body, this.warning(BODY, body, this.body));
 		}
 
 		this.expects
@@ -419,12 +419,11 @@ class HTTPTest {
 		return this;
 	}
 
-	warning(type, a, b, k) {
-		const regex = a instanceof RegExp,
-			va = regex ? `${a.toString()}.test(res.headers["${k}"])` : JSON.stringify(a),
-			vb = regex || JSON.stringify(b);
+	warning(type, expected, received) {
+		const ve = expected instanceof RegExp ? expected.toString() : JSON.stringify(expected),
+			vr = JSON.stringify(received);
 
-		return UNEXPECTED_TYPE_A_B.replace(TYPE, type).replace(A, va).replace(B, vb);
+		return UNEXPECTED_TYPE_A_B.replace(TYPE, type).replace(A, ve).replace(B, vr);
 	}
 }
 
