@@ -246,6 +246,7 @@ class HTTPTest {
 			this.send(this.options.body);
 		}
 
+		this.binaryBody = false;
 		this.elapsed = 0;
 		this.jar = false;
 		this.req = null;
@@ -262,6 +263,12 @@ class HTTPTest {
 		if (!this.capture.has(name)) {
 			this.capture.add(name);
 		}
+
+		return this;
+	}
+
+	binary(state = true) {
+		this.binaryBody = state;
 
 		return this;
 	}
@@ -473,7 +480,11 @@ class HTTPTest {
 				this.test(v, this.headers[k], this.warning(`${HEADER} "${k}"`, v, tinyCoerce.coerce(this.headers[k]))),
 			);
 
-		if (this.body && maybeJsonHeader.test(this.headers[CONTENT_TYPE] || EMPTY)) {
+		if (
+			!this.binaryBody &&
+			this.body &&
+			maybeJsonHeader.test(this.headers[CONTENT_TYPE] || EMPTY)
+		) {
 			try {
 				this.body = JSON.parse(this.body);
 			} catch {
@@ -573,7 +584,7 @@ class HTTPTest {
 								body = zlib.brotliDecompressSync(body);
 							}
 
-							this.body = body.toString(UTF8);
+							this.body = this.binaryBody ? body : body.toString(UTF8);
 							resolve();
 						});
 					},

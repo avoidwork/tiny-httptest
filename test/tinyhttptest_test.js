@@ -4,7 +4,7 @@ import http from "node:http";
 import * as url from "node:url";
 import { before, after, describe, it } from "node:test";
 import { startServer } from "./server.js";
-import { httptest } from "../dist/tiny-httptest.cjs";
+import { httptest } from "../src/httptest.js";
 const __dirname = url.fileURLToPath(new URL(".", import.meta.url));
 
 const port = 8000,
@@ -298,6 +298,26 @@ describe("Implicit proofs", function () {
 			.expectValue("data", routes.get["/"])
 			.expectValue("error", null)
 			.expectValue("status", 200)
+			.end();
+	});
+
+	it("GET /binary (captured as Buffer)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/binary` })
+			.binary()
+			.expectStatus(200)
+			.expectHeader("content-type", "application/octet-stream")
+			.end()
+			.then((instance) => {
+				assert.ok(Buffer.isBuffer(instance.body));
+				assert.deepStrictEqual(instance.body, Buffer.from([0x00, 0x01, 0x02, 0xff]));
+			});
+	});
+
+	it("GET /binary (content-length assertion)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/binary` })
+			.binary()
+			.expectStatus(200)
+			.expectHeader("content-length", 4)
 			.end();
 	});
 
