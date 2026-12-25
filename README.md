@@ -1,162 +1,194 @@
 # Tiny HTTP Test
 
-tiny-httptest is a lightweight HTTP test framework that makes it easy to validate CORS is working, capture cookies & HTTP response headers (including etags) and reuse them for sequential tests.
+[![npm version](https://img.shields.io/npm/v/tiny-httptest.svg)](https://www.npmjs.com/package/tiny-httptest)
+[![license](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
+
+tiny-httptest is a lightweight HTTP test framework that makes it easy to validate CORS is working, capture cookies & HTTP response headers (including etags), and reuse them for sequential tests.
+
+## Installation
+
+```bash
+npm install --save-dev tiny-httptest
+```
+
+## Requirements
+
+- Node.js `>= 24`
 
 ## Using the factory
 
 ```javascript
-import {httptest} from "tiny-httptest";
+import { httptest } from "tiny-httptest";
 
-describe('HTTP Tests', () => {
- it("GET /somefile (Captured the etag)", function () {
-  return httptest({url: `http://localhost:${port}/somefile`})
-          .etags()
-          .expectStatus(200)
-          .end();
- });
+describe("HTTP Tests", () => {
+  it("GET /somefile (Captured the etag)", function () {
+    return httptest({ url: `http://localhost:${port}/somefile` })
+      .etags()
+      .expectStatus(200)
+      .end();
+  });
 
- it("GET /somefile (Reused the ETag)", function () {
-  return httptest({url: `http://localhost:${port}/somefile`})
-          .etags()
-          .expectStatus(304)
-          .end();
- });
+  it("GET /somefile (Reused the ETag)", function () {
+    return httptest({ url: `http://localhost:${port}/somefile` })
+      .etags()
+      .expectStatus(304)
+      .end();
+  });
 
- it("GET /invalid-file", function () {
-  return httptest({url: `http://localhost:${port}/invalid-file`})
-          .expectStatus(404)
-          .end();
- });
+  it("GET /invalid-file", function () {
+    return httptest({ url: `http://localhost:${port}/invalid-file` })
+      .expectStatus(404)
+      .end();
+  });
 });
 ```
 
 ## Using the Class
 
 ```javascript
-import {HTTPTest} from "tiny-httptest";
+import { HTTPTest } from "tiny-httptest";
+
 class MyTestRunner extends HTTPTest {}
-```
-
-## Testing
-
-Tiny HTTP Test has 100% code coverage with its tests.  Run `npm run test-setup` after installing modules.
-
-```console
-  Implicit proofs
-    √ Starting test server
-    √ GET / (captures cookie, CSRF token)
-    √ HEAD / (reuses cookie)
-    √ POST / (reuses cookie & CSRF token)
-    √ POST / (reuses cookie & CSRF token + body)
-    √ POST / (reuses cookie & CSRF token + body)
-    √ GET / (CORS Pre-flight)
-    √ GET / (CORS)
-    √ GET /invalid (CORS)
-    √ GET / (Basic Auth)
-    √ GET https://google.com/ (HTTPS) (94ms)
-    √ GET /assets/css/style.css
-    √ GET /assets/css/style.css (ETag)
-    √ Stopping test server
-
-  Error proofs
-    √ Starting test server
-    √ GET https://invalid.local.dev/ (DNS error)
-    √ INVALID / (Invalid HTTP method)
-    √ GET /hello (Error thrown)
-    √ GET /assets/css/style.css (Invalid 404)
-    √ Stopping test server
-
-
-  20 passing (160ms)
-
--------------------|---------|----------|---------|---------|-----------------------------------------------------------
-File               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
--------------------|---------|----------|---------|---------|-----------------------------------------------------------
-All files          |     100 |    81.13 |     100 |     100 |                                                          
- tiny-httptest.cjs |     100 |    81.13 |     100 |     100 | 16-22,111,125-130,177,193,211-227,247,262,303,318-323,371
--------------------|---------|----------|---------|---------|-----------------------------------------------------------
 ```
 
 ## Options
 
-### body
+The `httptest()` factory accepts the following options:
 
-HTTP request body, defaults to `null` but can be `String`, `Object` or `Array`.
-
-### headers
-
-HTTP request headers, defaults to `{}`.
-
-### method
-
-HTTP request method, defaults to `GET`.
-
-### timeout
-HTTP request timeout as milliseconds, defaults to `30000`.
-
-### url
-URL & port to request, defaults to `http://localhost`.
+| Option            | Type      | Default            | Description                                                              |
+| ----------------- | --------- | ------------------ | ------------------------------------------------------------------------ |
+| `url`             | `string`  | `http://localhost` | URL & port to request.                                                   |
+| `method`          | `string`  | `GET`              | HTTP request method.                                                     |
+| `body`            | `*`       | `null`             | HTTP request body, can be `String`, `Object`, or `Array`.                |
+| `headers`         | `Object`  | `{}`               | HTTP request headers.                                                    |
+| `timeout`         | `number`  | `30000`            | Request timeout in milliseconds.                                         |
+| `followRedirects` | `boolean` | `false`            | Follow HTTP redirects (up to 10).                                        |
+| `tls`             | `Object`  | `{}`               | TLS options (`rejectUnauthorized`, `ca`, `cert`, `key`, `servername`).   |
+| `agent`           | `Object`  | `null`             | Custom HTTP agent (e.g. for keep-alive or proxy support).                |
+| `retry`           | `number`  | `0`                | Number of retries on transient failures (5xx or network errors).         |
+| `retryDelay`      | `number`  | `0`                | Delay in milliseconds between retries.                                   |
 
 ## API
 
-### captureHeader(name)
+### Request configuration
 
-Captures a header to be reused by another instance of `TinyHTTPTest`.
+#### `send(arg)`
 
-### cookies([state = true])
+Decorates `arg` as the request body & sets request headers. Objects and arrays are JSON-stringified.
 
-Enables or disables cookie capture & reuse.
+#### `sendRaw(arg)`
 
-### cors([hostname, success = true])
+Sets the request body verbatim, without JSON serialization.
 
-Sets request & response header expectations, defaults to request `hostname` if optional argument is not supplied.
-
-If testing an error case, you must specify the second parameter as `false` to not expect CORS headers.
-
-### end()
-
-Ends the request, `Promise` resolves with `TinyHTTPTest` instance or rejects with `Error`.
-
-### etags([state = true])
-
-Enables or disables ETag capture & reuse.
-
-### expectBody([value = /\w+/])
-
-Sets an expectation of the response body, default value is a `RegExp` which tests if there is a response body.
-
-### expectHeader(name, [value = /\w+/])
-
-Sets an expectation of a response header, default value is a `RegExp` which tests if there is a header value.
-
-### expectJson()
-
-Sets an expectation of response header `content-type`, supports correct and common incorrect header values.
-
-### expectStatus([value = 200])
-
-Sets an expectation of response status code, default value is `200`.
-
-### json([arg])
+#### `json([arg])`
 
 Sets request & response to `JSON`, sends `arg` if not `undefined`.
 
-### process()
+#### `form(fields = {})`
 
-Processes the response of the `TinyHTTPTest` instance.
+Sends a `multipart/form-data` request with the given fields.
 
-### reuseHeader(name)
+#### `cookies([state = true])`
 
-Reuses a captured header from another instance of `TinyHTTPTest`.
+Enables or disables cookie capture & reuse.
 
-### send(arg)
+#### `etags([state = true])`
 
-Decorates `arg` as request body & sets request headers.
+Enables or disables ETag capture & reuse.
 
-### test(arg, value, err)
- 
-Validates that `arg` is equal to or passes `value` test, throws `Error` with `err` as message if invalid.
+#### `captureHeader(name)`
+
+Captures a header to be reused by another instance of `HTTPTest`.
+
+#### `reuseHeader(name)`
+
+Reuses a captured header from another instance of `HTTPTest`.
+
+#### `cors([hostname, success = true])`
+
+Sets request & response header expectations, defaults to request `hostname` if the optional argument is not supplied. When testing an error case, pass `false` as the second parameter to not expect CORS headers.
+
+#### `binary([state = true])`
+
+Captures the response body as a `Buffer` instead of a UTF-8 string.
+
+#### `beforeRequest(fn)`
+
+Registers a hook that runs before the request is sent. The hook receives the request `options` and may return a `Promise`.
+
+#### `afterResponse(fn)`
+
+Registers a hook that runs after the response is processed. The hook receives the `HTTPTest` instance.
+
+### Assertions
+
+#### `expectStatus([value = 200])`
+
+Sets an expectation of the response status code, default value is `200`.
+
+#### `expectStatusRange(min, max)`
+
+Sets an expectation that the response status code falls within `[min, max]`.
+
+#### `expectRedirect([location])`
+
+Sets an expectation of a 3xx redirect status, optionally asserting the `location` header.
+
+#### `expectBody([value = /\w+/])`
+
+Sets an expectation of the response body. The default value is a `RegExp` that tests whether there is a response body.
+
+#### `expectBodyContains(partial)`
+
+Asserts the response body contains the given partial object (deep subset match), including nested objects and array values.
+
+#### `expectHeader(name, [value = /\w+/])`
+
+Sets an expectation of a response header. The default value is a `RegExp` that tests whether there is a header value.
+
+#### `expectCookie(name, [value = /\w+/])`
+
+Sets an expectation of a parsed `set-cookie` cookie by name.
+
+#### `expectJson()`
+
+Sets an expectation of the response header `content-type`, supporting correct and common incorrect header values.
+
+#### `expectValue(name, value)`
+
+Sets an expectation of a value at a nested JSON path in the response body (e.g. `data.items[0].id`).
+
+#### `expectSchema(schema)`
+
+Validates the response body against a JSON schema.
+
+#### `expectResponseTime(maxMs)`
+
+Sets an expectation that the response time is at most `maxMs` milliseconds.
+
+#### `expectResponseTimeRange(min, max)`
+
+Sets an expectation that the response time falls within `[min, max]` milliseconds.
+
+### Lifecycle
+
+#### `end()`
+
+Ends the request. The `Promise` resolves with the `HTTPTest` instance or rejects with an `Error`.
+
+#### `abort()`
+
+Cancels an in-flight request. The promise rejects with `"Request aborted"`.
+
+#### `process()`
+
+Processes the response of the `HTTPTest` instance.
+
+#### `test(arg, value, err)`
+
+Validates that `arg` is equal to or passes the `value` test, throwing an `Error` with `err` as the message if invalid.
 
 ## License
-Copyright (c) 2024 Jason Mulligan
-Licensed under the BSD-3 license.
+
+Copyright (c) 2026 Jason Mulligan
+Licensed under the BSD-3-Clause license.
