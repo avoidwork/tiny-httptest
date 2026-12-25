@@ -22,12 +22,8 @@
     "fix": "npx oxlint --fix *.js src test && npx oxfmt *.js src test --write",
     "lint": "npx oxlint *.js src test && npx oxfmt *.js src test --check",
     "rollup": "rollup --config",
-    "test-setup": "mkdir -p test/www/assets/css && printf 'body { color: #333; }\\n' > test/www/assets/css/style.css",
     "test": "npm run lint && npm run build && node --test --experimental-test-coverage test/*.js",
-    "test:watch": "node --test --watch test/*.js",
-    "types": "npx -p typescript tsc src/httptest.js --declaration --allowJs --emitDeclarationOnly --outDir types",
-    "prepare": "husky",
-    "postinstall": "npm run test-setup"
+    "prepare": "husky"
   },
   "repository": {
     "type": "git",
@@ -61,7 +57,6 @@
     "oxfmt": "^0.84.0",
     "oxlint": "^1.99.0",
     "rollup": "^5.2.1",
-    "typescript": "^7.1.2",
     "woodland": "^22.4.2"
   },
   "dependencies": {
