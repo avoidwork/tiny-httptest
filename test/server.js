@@ -100,6 +100,12 @@ export function startServer({ port, routes, webroot } = {}) {
 		}, 100);
 	});
 
+	app.get("/binary", (req, res) => {
+		const body = Buffer.from([0x00, 0x01, 0x02, 0xff]);
+		res.header("content-type", "application/octet-stream");
+		res.end(body);
+	});
+
 	app.get("/hang", () => {
 		// Never respond — used to test request cancellation
 	});
