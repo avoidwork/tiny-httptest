@@ -11,10 +11,6 @@ tiny-httptest is a lightweight HTTP test framework that makes it easy to validat
 npm install --save-dev tiny-httptest
 ```
 
-## Requirements
-
-- Node.js `>= 24`
-
 ## Using the factory
 
 ```javascript
