@@ -100,7 +100,7 @@ const etags = new Map();/**
  * HTTP test runner that captures cookies, headers, and etags for reuse.
  */
 class HTTPTest {
-	constructor(uri, method, headers, body, timeout) {
+	constructor(uri, method, headers, body, timeout, followRedirects = false) {
 		const parsed = new URL(uri);
 
 		this.body = EMPTY;
@@ -122,6 +122,9 @@ class HTTPTest {
 			headers: headers,
 			timeout: timeout,
 		};
+		this.followRedirects = followRedirects;
+		this.redirects = 0;
+		this.url = uri;
 
 		this.options.headers[USER_AGENT] = USER_AGENT_VALUE;
 
@@ -250,6 +253,16 @@ class HTTPTest {
 		return this;
 	}
 
+	expectRedirect(location) {
+		this.expects.set(STATUS, (v) => v >= 300 && v < 400);
+
+		if (location !== undefined) {
+			this.expectHeader("location", location);
+		}
+
+		return this;
+	}
+
 	expectValue(name, value) {
 		this.expectJson();
 		this.expects.get(VALUES).set(name, value);
@@ -292,8 +305,8 @@ class HTTPTest {
 		this.headers = this.res.headers;
 		this.status = this.res.statusCode;
 
-		if (status && this.status !== status) {
-			this.test(this.status, status, this.warning(STATUS, status, this.status));
+		if (status) {
+			this.test(status, this.status, this.warning(STATUS, status, this.status));
 		}
 
 		if (this.status >= 400) {
@@ -359,7 +372,30 @@ class HTTPTest {
 						this.body += chunk;
 					});
 
-					res.on(END, resolve);
+					res.on(END, () => {
+						const status = res.statusCode,
+							location = res.headers.location;
+
+						if (this.followRedirects && status >= 300 && status < 400 && location) {
+							if (this.redirects >= 10) {
+								reject(new Error("Too many redirects"));
+								return;
+							}
+
+							this.redirects++;
+							const next = new URL(location, this.url);
+							this.url = next.toString();
+							this.options.hostname = next.hostname;
+							this.options.port = next.port;
+							this.options.path = `${next.pathname}${next.search}`;
+							this.options.protocol = next.protocol;
+							this.body = EMPTY;
+							this.request().then(resolve, reject);
+							return;
+						}
+
+						resolve();
+					});
 				},
 			);
 
@@ -449,6 +485,7 @@ class HTTPTest {
  * @param {*} [options.body] - Request body.
  * @param {Object} [options.headers] - Request headers.
  * @param {number} [options.timeout] - Request timeout in milliseconds.
+ * @param {boolean} [options.followRedirects] - Follow redirects.
  * @returns {HTTPTest} A new HTTP test instance.
  */
 function httptest({
@@ -457,6 +494,7 @@ function httptest({
 	body = null,
 	headers = {},
 	timeout = TIMEOUT,
+	followRedirects = false,
 } = {}) {
 	const type = method.toUpperCase();
 
@@ -464,5 +502,5 @@ function httptest({
 		throw new Error(INVALID_HTTP_METHOD);
 	}
 
-	return new HTTPTest(url, type, headers, body, timeout);
+	return new HTTPTest(url, type, headers, body, timeout, followRedirects);
 }export{HTTPTest,httptest};
