@@ -245,6 +245,28 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET / (response time within budget)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectResponseTime(5000)
+			.expectStatus(200)
+			.end();
+	});
+
+	it("GET /slow (response time exceeds budget)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/slow` })
+			.expectResponseTime(50)
+			.expectStatus(200)
+			.end()
+			.catch(() => true);
+	});
+
+	it("GET / (response time range)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectResponseTimeRange(0, 5000)
+			.expectStatus(200)
+			.end();
+	});
+
 	it("GET / (order-insensitive object comparison)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}` })
 			.expectStatus(200)

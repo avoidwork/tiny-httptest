@@ -178,6 +178,7 @@ export class HTTPTest {
 			this.send(this.options.body);
 		}
 
+		this.elapsed = 0;
 		this.jar = false;
 		this.req = null;
 		this.res = null;
@@ -185,6 +186,7 @@ export class HTTPTest {
 		this.retry = retry;
 		this.retryDelay = retryDelay;
 		this.reuse = new Set();
+		this.start = 0;
 		this.status = 0;
 	}
 
@@ -297,6 +299,18 @@ export class HTTPTest {
 		return this;
 	}
 
+	expectResponseTime(maxMs) {
+		this.expects.set("responseTime", (v) => v <= maxMs);
+
+		return this;
+	}
+
+	expectResponseTimeRange(min, max) {
+		this.expects.set("responseTime", (v) => v >= min && v <= max);
+
+		return this;
+	}
+
 	expectStatusRange(min, max) {
 		this.expects.set(STATUS, (v) => v >= min && v <= max);
 
@@ -359,11 +373,22 @@ export class HTTPTest {
 		const body = this.expects.get(BODY),
 			status = this.expects.get(STATUS);
 
+		this.elapsed = Date.now() - this.start;
 		this.headers = this.res.headers;
 		this.status = this.res.statusCode;
 
 		if (status) {
 			this.test(status, this.status, this.warning(STATUS, status, this.status));
+		}
+
+		const responseTime = this.expects.get("responseTime");
+
+		if (responseTime) {
+			this.test(
+				responseTime,
+				this.elapsed,
+				this.warning("response time", responseTime, this.elapsed),
+			);
 		}
 
 		if (this.status >= 400) {
