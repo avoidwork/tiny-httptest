@@ -100,6 +100,10 @@ export function startServer({ port, routes, webroot } = {}) {
 		}, 100);
 	});
 
+	app.get("/hang", () => {
+		// Never respond — used to test request cancellation
+	});
+
 	app.get("/(.*)", (req, res) => {
 		const rel = req.parsed.pathname.slice(1);
 		const file = webroot?.root ? resolve(webroot.root, rel) : null;

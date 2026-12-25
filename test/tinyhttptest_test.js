@@ -301,6 +301,27 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /hang (abort rejects)", function () {
+		const test = httptest({ url: `http://127.0.0.1:${port}/hang`, timeout: timeout });
+
+		const promise = test.end();
+
+		setTimeout(() => test.abort(), 50);
+
+		return promise.catch((err) => {
+			assert.strictEqual(err.message, "Request aborted");
+		});
+	});
+
+	it("GET / (abort after completion is a no-op)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectStatus(200)
+			.end()
+			.then((instance) => {
+				assert.strictEqual(instance.abort(), instance);
+			});
+	});
+
 	it("GET / (beforeRequest injects header)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}` })
 			.beforeRequest((options) => {
