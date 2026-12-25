@@ -179,6 +179,32 @@ function deepEqual(a, b) {
 	return true;
 }
 
+function contains(a, b) {
+	if (a === b) {
+		return true;
+	}
+
+	if (a === null || b === null || typeof a !== OBJECT || typeof b !== OBJECT) {
+		return false;
+	}
+
+	if (Array.isArray(a) && Array.isArray(b)) {
+		return a.every((item) => b.some((other) => contains(item, other)));
+	}
+
+	if (Array.isArray(a) || Array.isArray(b)) {
+		return false;
+	}
+
+	for (const key of Object.keys(a)) {
+		if (!Object.prototype.hasOwnProperty.call(b, key) || !contains(a[key], b[key])) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
 function validateSchema(value, schema, path = "") {
 	const errors = [];
 
@@ -430,6 +456,12 @@ class HTTPTest {
 		return this;
 	}
 
+	expectBodyContains(value) {
+		this.expects.set("bodyContains", value);
+
+		return this;
+	}
+
 	expectCookie(name, value = notEmpty) {
 		this.expects.get(COOKIES).set(name, value);
 
@@ -573,6 +605,16 @@ class HTTPTest {
 
 		if (body) {
 			this.test(body, this.body, this.warning(BODY, body, this.body));
+		}
+
+		const bodyContains = this.expects.get("bodyContains");
+
+		if (bodyContains) {
+			this.test(
+				(actual) => contains(bodyContains, actual),
+				this.body,
+				this.warning(BODY, bodyContains, this.body),
+			);
 		}
 
 		this.expects
