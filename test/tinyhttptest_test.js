@@ -229,6 +229,50 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /nested (body contains partial object)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectBodyContains({ data: { pagination: { total: 100 } } })
+			.end();
+	});
+
+	it("GET /nested (body contains nested array value)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectBodyContains({ data: { items: [{ id: 42 }] } })
+			.end();
+	});
+
+	it("GET /nested (body contains missing key fails)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectBodyContains({ data: { nonexistent: true } })
+			.end()
+			.then(
+				() => {
+					throw new Error("Expected assertion to fail");
+				},
+				(err) => {
+					assert.match(err.message, /Unexpected body/);
+				},
+			);
+	});
+
+	it("GET /nested (body contains wrong value type fails)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectBodyContains({ data: { pagination: { total: "wrong" } } })
+			.end()
+			.then(
+				() => {
+					throw new Error("Expected assertion to fail");
+				},
+				(err) => {
+					assert.match(err.message, /Unexpected body/);
+				},
+			);
+	});
+
 	it("GET / (TLS options accepted)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}`, tls: { rejectUnauthorized: false } })
 			.expectStatus(200)
