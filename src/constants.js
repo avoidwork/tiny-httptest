@@ -1,8 +1,8 @@
-import {createRequire} from "module";
+import { createRequire } from "module";
 
 const require = createRequire(import.meta.url);
 const pkg = require("../package.json");
-const {homepage, version} = pkg;
+const { homepage, version } = pkg;
 
 export const STATUS = "status";
 export const BODY = "body";

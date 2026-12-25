@@ -16,14 +16,15 @@
     "types"
   ],
   "scripts": {
-    "build": "rm -rf dist && npm run rollup && npm run mocha",
+    "build": "rm -rf dist && npm run rollup",
     "changelog": "auto-changelog -p",
-    "fix": "eslint --fix *.js src/*.js test/*.js",
-    "lint": "eslint *.js src/*.js test/*.js",
-    "mocha": "nyc mocha test/*.js",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-exclude=dist/** --test-reporter=spec test/*.js",
+    "fix": "npx oxlint --fix *.js src test && npx oxfmt *.js src test --write",
+    "lint": "npx oxlint *.js src test && npx oxfmt *.js src test --check",
     "rollup": "rollup --config",
-    "test-setup": "mkdir -p test/www || mkdir .\\test\\www && cp -r node_modules/tenso/www/* test/www/ || echo 'tenso not installed'",
-    "test": "npm run lint && npm run build",
+    "test-setup": "mkdir -p test/www/assets/css && printf 'body { color: #333; }\\n' > test/www/assets/css/style.css",
+    "test": "npm run lint && npm run build && node --test --experimental-test-coverage test/*.js",
+    "test:watch": "node --test --watch test/*.js",
     "types": "npx -p typescript tsc src/httptest.js --declaration --allowJs --emitDeclarationOnly --outDir types",
     "prepare": "husky",
     "postinstall": "npm run test-setup"
@@ -50,22 +51,22 @@
   },
   "engineStrict": true,
   "engines": {
-    "node": ">=6"
+    "node": ">=24"
   },
   "homepage": "https://github.com/avoidwork/tiny-httptest",
   "devDependencies": {
-    "@rollup/plugin-json": "^6.0.1",
-    "auto-changelog": "^2.4.0",
-    "eslint": "^8.53.0",
-    "husky": "^9.0.6",
-    "mocha": "^10.2.0",
-    "nyc": "^17.0.0",
-    "rollup": "^4.3.0",
-    "tenso": "^17.2.1",
-    "typescript": "^5.2.2"
+    "@rollup/plugin-json": "^6.2.0",
+    "auto-changelog": "^2.7.0",
+    "husky": "^9.1.7",
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "rollup": "^5.2.1",
+    "typescript": "^7.1.2",
+    "woodland": "^22.4.2"
   },
   "dependencies": {
     "btoa": "^1.2.1",
-    "tiny-coerce": "^3.0.2"
+    "tiny-coerce": "^4.0.0",
+    "woodland": "^22.4.2"
   }
 }

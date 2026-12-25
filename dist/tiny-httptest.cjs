@@ -1,7 +1,7 @@
 /**
  * tiny-httptest
  *
- * @copyright 2024 Jason Mulligan <jason.mulligan@avoidwork.com>
+ * @copyright 2026 Jason Mulligan <jason.mulligan@avoidwork.com>
  * @license BSD-3-Clause
  * @version 4.0.13
  */
@@ -14,14 +14,16 @@ var tinyCoerce = require('tiny-coerce');
 var module$1 = require('module');
 
 var _documentCurrentScript = typeof document !== 'undefined' ? document.currentScript : null;
+var _isNode = typeof document === 'undefined' || (typeof module === 'object' && module !== null && typeof module.require === 'function');
 const headersContentType = /(, )?content-type(, )?/;
-const maybeJsonHeader = /^(application\/(json|(x-)?javascript)|text\/(javascript|x-javascript|x-json))/;
+const maybeJsonHeader =
+	/^(application\/(json|(x-)?javascript)|text\/(javascript|x-javascript|x-json))/;
 const notEmpty = /\w+/;
 const quoted = /^".*"$/;
 
-const require$1 = module$1.createRequire((typeof document === 'undefined' ? require('u' + 'rl').pathToFileURL(__filename).href : (_documentCurrentScript && _documentCurrentScript.src || new URL('tiny-httptest.cjs', document.baseURI).href)));
+const require$1 = module$1.createRequire((_isNode ? require('u' + 'rl').pathToFileURL(__filename).href : (_documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === 'SCRIPT' && _documentCurrentScript.src || new URL('tiny-httptest.cjs', document.baseURI).href)));
 const pkg = require$1("../package.json");
-const {homepage, version} = pkg;
+const { homepage, version } = pkg;
 
 const STATUS = "status";
 const BODY = "body";
@@ -66,7 +68,7 @@ const captured = new Map();
 const etags = new Map();
 
 class HTTPTest {
-	constructor (uri, method, headers, body, timeout) {
+	constructor(uri, method, headers, body, timeout) {
 		const parsed = new node_url.URL(uri);
 
 		this.body = EMPTY;
@@ -86,7 +88,7 @@ class HTTPTest {
 			port: parsed.port,
 			protocol: parsed.protocol,
 			headers: headers,
-			timeout: timeout
+			timeout: timeout,
 		};
 
 		this.options.headers[USER_AGENT] = USER_AGENT_VALUE;
@@ -107,7 +109,7 @@ class HTTPTest {
 		this.status = 0;
 	}
 
-	captureHeader (name) {
+	captureHeader(name) {
 		if (!this.capture.has(name)) {
 			this.capture.add(name);
 		}
@@ -115,13 +117,13 @@ class HTTPTest {
 		return this;
 	}
 
-	cookies (state = true) {
+	cookies(state = true) {
 		this.jar = state;
 
 		return this;
 	}
 
-	cors (arg, success = true) {
+	cors(arg, success = true) {
 		const origin = arg || this.options.hostname;
 
 		this.options.headers.origin = origin;
@@ -141,9 +143,9 @@ class HTTPTest {
 		return this;
 	}
 
-	end () {
+	end() {
 		return new Promise((resolve, reject) => {
-			const done = err => {
+			const done = (err) => {
 				if (err !== void 0) {
 					reject(err);
 				} else {
@@ -165,7 +167,9 @@ class HTTPTest {
 			}
 
 			if (this.etag) {
-				const etag = etags.get(`${this.options.hostname}${DELIMITER}${this.options.port}${this.options.path}`);
+				const etag = etags.get(
+					`${this.options.hostname}${DELIMITER}${this.options.port}${this.options.path}`,
+				);
 
 				if (etag) {
 					this.options.headers[IF_NONE_MATCH] = etag;
@@ -173,7 +177,7 @@ class HTTPTest {
 			}
 
 			if (this.reuse.size > 0) {
-				this.reuse.forEach(k => {
+				this.reuse.forEach((k) => {
 					if (captured.has(k)) {
 						this.options.headers[k] = captured.get(k);
 					}
@@ -184,44 +188,44 @@ class HTTPTest {
 		});
 	}
 
-	etags (state = true) {
+	etags(state = true) {
 		this.etag = state;
 
 		return this;
 	}
 
-	expectBody (value = notEmpty) {
+	expectBody(value = notEmpty) {
 		this.expects.set(BODY, value);
 
 		return this;
 	}
 
-	expectHeader (name, value = notEmpty) {
+	expectHeader(name, value = notEmpty) {
 		this.expects.get(HEADERS).set(name.toLowerCase(), value);
 
 		return this;
 	}
 
-	expectJson () {
+	expectJson() {
 		this.options.headers.accept = APPLICATION_JSON;
 
 		return this.expectHeader(CONTENT_TYPE, maybeJsonHeader);
 	}
 
-	expectStatus (value = 200) {
+	expectStatus(value = 200) {
 		this.expects.set(STATUS, value);
 
 		return this;
 	}
 
-	expectValue (name, value) {
+	expectValue(name, value) {
 		this.expectJson();
 		this.expects.get(VALUES).set(name, value);
 
 		return this;
 	}
 
-	json (arg = undefined) {
+	json(arg = undefined) {
 		this.options.headers[CONTENT_TYPE] = APPLICATION_JSON;
 
 		if (arg !== undefined) {
@@ -231,7 +235,7 @@ class HTTPTest {
 		return this.expectJson();
 	}
 
-	process () {
+	process() {
 		const body = this.expects.get(BODY),
 			status = this.expects.get(STATUS);
 
@@ -250,12 +254,20 @@ class HTTPTest {
 			this.expects.get(HEADERS).delete(ACCESS_CONTROL_EXPOSE_HEADERS);
 		}
 
-		this.expects.get(HEADERS).forEach((v, k) => this.test(v, this.headers[k], this.warning(`${HEADER} "${k}"`, v, tinyCoerce.coerce(this.headers[k]), k)));
+		this.expects
+			.get(HEADERS)
+			.forEach((v, k) =>
+				this.test(
+					v,
+					this.headers[k],
+					this.warning(`${HEADER} "${k}"`, v, tinyCoerce.coerce(this.headers[k]), k),
+				),
+			);
 
 		if (this.body && maybeJsonHeader.test(this.headers[CONTENT_TYPE] || EMPTY)) {
 			try {
 				this.body = JSON.parse(this.body);
-			} catch (e) {
+			} catch {
 			}
 		}
 
@@ -263,10 +275,12 @@ class HTTPTest {
 			this.test(body, this.body, this.warning(BODY, this.body, body));
 		}
 
-		this.expects.get(VALUES).forEach((v, k) => this.test(v, this.body[k], this.warning(BODY, v, this.body[k])));
+		this.expects
+			.get(VALUES)
+			.forEach((v, k) => this.test(v, this.body[k], this.warning(BODY, v, this.body[k])));
 
 		if (this.capture.size > 0) {
-			this.capture.forEach(k => {
+			this.capture.forEach((k) => {
 				if (this.headers[k] !== undefined) {
 					captured.set(k, this.headers[k]);
 				}
@@ -278,24 +292,30 @@ class HTTPTest {
 		}
 
 		if (this.etag && this.headers.etag) {
-			etags.set(this.options.hostname + DELIMITER + this.options.port + this.options.path, this.headers.etag);
+			etags.set(
+				this.options.hostname + DELIMITER + this.options.port + this.options.path,
+				this.headers.etag,
+			);
 		}
 
 		return this;
 	}
 
-	request () {
+	request() {
 		return new Promise((resolve, reject) => {
-			this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(this.options, res => {
-				this.res = res;
-				res.setEncoding(UTF8);
+			this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(
+				this.options,
+				(res) => {
+					this.res = res;
+					res.setEncoding(UTF8);
 
-				res.on(DATA, chunk => {
-					this.body += chunk;
-				});
+					res.on(DATA, (chunk) => {
+						this.body += chunk;
+					});
 
-				res.on(END, resolve);
-			});
+					res.on(END, resolve);
+				},
+			);
 
 			this.req.on(ERROR, reject);
 
@@ -307,7 +327,7 @@ class HTTPTest {
 		});
 	}
 
-	reuseHeader (name) {
+	reuseHeader(name) {
 		if (!this.reuse.has(name)) {
 			this.reuse.add(name);
 		}
@@ -315,7 +335,7 @@ class HTTPTest {
 		return this;
 	}
 
-	send (arg) {
+	send(arg) {
 		const type = typeof arg;
 		let body = arg;
 
@@ -326,12 +346,12 @@ class HTTPTest {
 				if (!this.options.headers[CONTENT_TYPE]) {
 					this.options.headers[CONTENT_TYPE] = APPLICATION_JSON;
 				}
-			} catch (e) {
+			} catch {
 			}
 		} else if (quoted.test(body) === false) {
 			try {
 				body = JSON.stringify(body);
-			} catch (e) {
+			} catch {
 			}
 		}
 
@@ -341,13 +361,13 @@ class HTTPTest {
 		return this;
 	}
 
-	test (arg, value, err) {
+	test(arg, value, err) {
 		let valid;
 
 		if (arg instanceof Function) {
 			try {
 				valid = arg(value) === true;
-			} catch (e) {
+			} catch {
 				valid = false;
 			}
 		} else if (arg instanceof RegExp) {
@@ -367,7 +387,7 @@ class HTTPTest {
 		return this;
 	}
 
-	warning (type, a, b, k) {
+	warning(type, a, b, k) {
 		const regex = a instanceof RegExp,
 			va = regex ? `${a.toString()}.test(res.headers["${k}"])` : JSON.stringify(a),
 			vb = regex || JSON.stringify(b);
@@ -376,7 +396,13 @@ class HTTPTest {
 	}
 }
 
-function httptest ({url = LOCALHOST, method = GET, body = null, headers = {}, timeout = TIMEOUT} = {}) {
+function httptest({
+	url = LOCALHOST,
+	method = GET,
+	body = null,
+	headers = {},
+	timeout = TIMEOUT,
+} = {}) {
 	const type = method.toUpperCase();
 
 	if (http.METHODS.includes(type) === false) {
