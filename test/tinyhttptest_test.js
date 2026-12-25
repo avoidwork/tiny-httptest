@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import assert from "node:assert";
+import http from "node:http";
 import * as url from "node:url";
 import { before, after, describe, it } from "node:test";
 import { startServer } from "./server.js";
@@ -189,6 +190,13 @@ describe("Implicit proofs", function () {
 
 	it("GET / (TLS options accepted)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}`, tls: { rejectUnauthorized: false } })
+			.expectStatus(200)
+			.expectValue("data", routes.get["/"])
+			.end();
+	});
+
+	it("GET / (custom agent accepted)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}`, agent: new http.Agent({ keepAlive: true }) })
 			.expectStatus(200)
 			.expectValue("data", routes.get["/"])
 			.end();
