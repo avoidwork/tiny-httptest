@@ -69,7 +69,7 @@ export const LOCALHOST = "http://localhost";
 /** Invalid HTTP method error message. */
 export const INVALID_HTTP_METHOD = "Invalid HTTP method";
 /** Unexpected value error message template. */
-export const UNEXPECTED_TYPE_A_B = "Unexpected %TYPE value: %A !== %B";
+export const UNEXPECTED_TYPE_A_B = "Unexpected %TYPE: expected %A, received %B";
 /** Type placeholder. */
 export const TYPE = "%TYPE";
 /** A placeholder. */
