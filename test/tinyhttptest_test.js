@@ -37,7 +37,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET / (captures cookie, CSRF token)", function () {
-		return httptest({ url: `http://localhost:${port}`, timeout: timeout })
+		return httptest({ url: `http://127.0.0.1:${port}`, timeout: timeout })
 			.cookies()
 			.expectStatus(200)
 			.expectHeader("Allow", "GET, HEAD, OPTIONS, POST")
@@ -51,7 +51,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("HEAD / (reuses cookie)", function () {
-		return httptest({ url: `http://localhost:${port}`, timeout: timeout, method: "head" })
+		return httptest({ url: `http://127.0.0.1:${port}`, timeout: timeout, method: "head" })
 			.cookies()
 			.expectStatus(200)
 			.expectHeader("allow", "GET, HEAD, OPTIONS, POST")
@@ -63,7 +63,7 @@ describe("Implicit proofs", function () {
 	it("POST / (reuses cookie & CSRF token)", function () {
 		const body = "abc";
 
-		return httptest({ url: `http://localhost:${port}`, timeout: timeout, method: "post" })
+		return httptest({ url: `http://127.0.0.1:${port}`, timeout: timeout, method: "post" })
 			.cookies()
 			.json(body)
 			.reuseHeader("x-csrf-token")
@@ -80,7 +80,7 @@ describe("Implicit proofs", function () {
 		const body = "abc";
 
 		return httptest({
-			url: `http://localhost:${port}`,
+			url: `http://127.0.0.1:${port}`,
 			timeout: timeout,
 			method: "post",
 			body: JSON.stringify({ abc: true }),
@@ -101,7 +101,7 @@ describe("Implicit proofs", function () {
 		const body = "abc";
 
 		return httptest({
-			url: `http://localhost:${port}`,
+			url: `http://127.0.0.1:${port}`,
 			timeout: timeout,
 			method: "post",
 			body: { abc: true },
@@ -119,7 +119,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET / (CORS Pre-flight)", function () {
-		return httptest({ url: `http://localhost:${port}`, method: "OPTIONS" })
+		return httptest({ url: `http://127.0.0.1:${port}`, method: "OPTIONS" })
 			.cors("http://not.localhost:8001")
 			.expectStatus(200)
 			.expectHeader("allow", "GET, HEAD, OPTIONS, POST")
@@ -128,7 +128,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET / (CORS)", function () {
-		return httptest({ url: `http://localhost:${port}` })
+		return httptest({ url: `http://127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")
 			.expectStatus(200)
 			.expectHeader("allow", "GET, HEAD, OPTIONS, POST")
@@ -142,7 +142,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET /invalid (CORS)", function () {
-		return httptest({ url: `http://localhost:${port}/invalid` })
+		return httptest({ url: `http://127.0.0.1:${port}/invalid` })
 			.cors("http://not.localhost:8001")
 			.expectStatus(404)
 			.expectHeader("content-type", "application/json")
@@ -153,7 +153,7 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET / (Basic Auth)", function () {
-		return httptest({ url: `http://user:pass@localhost:${port}` })
+		return httptest({ url: `http://user:pass@127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")
 			.expectStatus(200)
 			.expectHeader("allow", "GET, HEAD, OPTIONS, POST")
@@ -171,14 +171,14 @@ describe("Implicit proofs", function () {
 	});
 
 	it("GET /assets/css/style.css", function () {
-		return httptest({ url: `http://localhost:${port}/assets/css/style.css` })
+		return httptest({ url: `http://127.0.0.1:${port}/assets/css/style.css` })
 			.etags()
 			.expectStatus(200)
 			.end();
 	});
 
 	it("GET /assets/css/style.css (ETag)", function () {
-		return httptest({ url: `http://localhost:${port}/assets/css/style.css` })
+		return httptest({ url: `http://127.0.0.1:${port}/assets/css/style.css` })
 			.etags()
 			.expectStatus(304)
 			.end();
@@ -207,14 +207,14 @@ describe("Error proofs", function () {
 
 	it("INVALID / (Invalid HTTP method)", function () {
 		try {
-			httptest({ url: `http://localhost:${port}/`, method: "invalid", timeout: timeout });
+			httptest({ url: `http://127.0.0.1:${port}/`, method: "invalid", timeout: timeout });
 		} catch (e) {
 			assert.strictEqual(e.message, "Invalid HTTP method");
 		}
 	});
 
 	it("GET /hello (Error thrown)", function () {
-		return httptest({ url: `http://localhost:${port}/hello`, timeout: timeout })
+		return httptest({ url: `http://127.0.0.1:${port}/hello`, timeout: timeout })
 			.expectBody(() => {
 				throw new Error("Test error");
 			})
@@ -223,7 +223,7 @@ describe("Error proofs", function () {
 	});
 
 	it("GET /assets/css/style.css (Invalid 404)", function () {
-		return httptest({ url: `http://localhost:${port}/assets/css/style.css`, timeout: timeout })
+		return httptest({ url: `http://127.0.0.1:${port}/assets/css/style.css`, timeout: timeout })
 			.etags()
 			.expectStatus(404)
 			.end()

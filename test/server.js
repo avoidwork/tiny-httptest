@@ -4,7 +4,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import { woodland } from "woodland";
 
-export const structured = (data, status = 200, error = null) => ({ data, error, links: [], status });
+export const structured = (data, status = 200, error = null) => ({
+	data,
+	error,
+	links: [],
+	status,
+});
 
 const ALLOW = "GET, HEAD, OPTIONS, POST";
 const MIME = {
