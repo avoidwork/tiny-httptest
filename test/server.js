@@ -82,6 +82,18 @@ export function startServer({ port, routes, webroot } = {}) {
 		res.send(req.body);
 	});
 
+	let flakyCount = 0;
+
+	app.get("/flaky", (req, res) => {
+		flakyCount++;
+
+		if (flakyCount % 2 === 1) {
+			res.json(structured(null, 500, "Server Error"), 500);
+		} else {
+			res.json(structured("ok"));
+		}
+	});
+
 	app.get("/slow", (req, res) => {
 		setTimeout(() => {
 			res.json(structured("slow"));

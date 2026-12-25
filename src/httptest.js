@@ -133,6 +133,8 @@ export class HTTPTest {
 		followRedirects = false,
 		tls = {},
 		agent = null,
+		retry = 0,
+		retryDelay = 0,
 	) {
 		const parsed = new URL(uri);
 
@@ -180,6 +182,9 @@ export class HTTPTest {
 		this.jar = false;
 		this.req = null;
 		this.res = null;
+		this.retries = 0;
+		this.retry = retry;
+		this.retryDelay = retryDelay;
 		this.reuse = new Set();
 		this.start = 0;
 		this.status = 0;
@@ -450,63 +455,80 @@ export class HTTPTest {
 
 	request() {
 		return new Promise((resolve, reject) => {
-			this.start = Date.now();
-			this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(
-				this.options,
-				(res) => {
-					this.res = res;
-					const encoding = res.headers["content-encoding"];
-					const chunks = [];
+			const attempt = () => {
+				this.start = Date.now();
+				this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(
+					this.options,
+					(res) => {
+						this.res = res;
+						const encoding = res.headers["content-encoding"];
+						const chunks = [];
 
-					res.on(DATA, (chunk) => {
-						chunks.push(chunk);
-					});
+						res.on(DATA, (chunk) => {
+							chunks.push(chunk);
+						});
 
-					res.on(END, () => {
-						const status = res.statusCode,
-							location = res.headers.location;
+						res.on(END, () => {
+							const status = res.statusCode,
+								location = res.headers.location;
 
-						if (this.followRedirects && status >= 300 && status < 400 && location) {
-							if (this.redirects >= 10) {
-								reject(new Error("Too many redirects"));
+							if (this.followRedirects && status >= 300 && status < 400 && location) {
+								if (this.redirects >= 10) {
+									reject(new Error("Too many redirects"));
+									return;
+								}
+
+								this.redirects++;
+								const next = new URL(location, this.url);
+								this.url = next.toString();
+								this.options.hostname = next.hostname;
+								this.options.port = next.port;
+								this.options.path = `${next.pathname}${next.search}`;
+								this.options.protocol = next.protocol;
+								this.body = EMPTY;
+								this.request().then(resolve, reject);
 								return;
 							}
 
-							this.redirects++;
-							const next = new URL(location, this.url);
-							this.url = next.toString();
-							this.options.hostname = next.hostname;
-							this.options.port = next.port;
-							this.options.path = `${next.pathname}${next.search}`;
-							this.options.protocol = next.protocol;
-							this.body = EMPTY;
-							this.request().then(resolve, reject);
-							return;
-						}
+							if (this.retry && status >= 500 && this.retries < this.retry) {
+								this.retries++;
+								setTimeout(attempt, this.retryDelay);
+								return;
+							}
 
-						let body = Buffer.concat(chunks);
+							let body = Buffer.concat(chunks);
 
-						if (encoding === "gzip") {
-							body = zlib.gunzipSync(body);
-						} else if (encoding === "deflate") {
-							body = zlib.inflateSync(body);
-						} else if (encoding === "br") {
-							body = zlib.brotliDecompressSync(body);
-						}
+							if (encoding === "gzip") {
+								body = zlib.gunzipSync(body);
+							} else if (encoding === "deflate") {
+								body = zlib.inflateSync(body);
+							} else if (encoding === "br") {
+								body = zlib.brotliDecompressSync(body);
+							}
 
-						this.body = body.toString(UTF8);
-						resolve();
-					});
-				},
-			);
+							this.body = body.toString(UTF8);
+							resolve();
+						});
+					},
+				);
 
-			this.req.on(ERROR, reject);
+				this.req.on(ERROR, (err) => {
+					if (this.retry && this.retries < this.retry) {
+						this.retries++;
+						setTimeout(attempt, this.retryDelay);
+					} else {
+						reject(err);
+					}
+				});
 
-			if (this.options.body) {
-				this.req.write(this.options.body);
-			}
+				if (this.options.body) {
+					this.req.write(this.options.body);
+				}
 
-			this.req.end();
+				this.req.end();
+			};
+
+			attempt();
 		});
 	}
 
@@ -629,6 +651,8 @@ export function httptest({
 	followRedirects = false,
 	tls = {},
 	agent = null,
+	retry = 0,
+	retryDelay = 0,
 } = {}) {
 	const type = method.toUpperCase();
 
@@ -636,5 +660,16 @@ export function httptest({
 		throw new Error(INVALID_HTTP_METHOD);
 	}
 
-	return new HTTPTest(url, type, headers, body, timeout, followRedirects, tls, agent);
+	return new HTTPTest(
+		url,
+		type,
+		headers,
+		body,
+		timeout,
+		followRedirects,
+		tls,
+		agent,
+		retry,
+		retryDelay,
+	);
 }

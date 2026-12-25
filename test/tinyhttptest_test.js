@@ -274,6 +274,19 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /flaky (retry on 5xx succeeds)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/flaky`, retry: 2, retryDelay: 10 })
+			.expectStatus(200)
+			.expectValue("data", "ok")
+			.end();
+	});
+
+	it("GET /flaky (max retries exceeded fails)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/flaky`, retry: 0 })
+			.expectStatus(500)
+			.end();
+	});
+
 	it("GET / (Basic Auth)", function () {
 		return httptest({ url: `http://user:pass@127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")
