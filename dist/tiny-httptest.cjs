@@ -700,7 +700,18 @@ function httptest({
 		throw new Error(INVALID_HTTP_METHOD);
 	}
 
-	return new HTTPTest(url, type, headers, body, timeout, followRedirects, tls, agent, retry, retryDelay);
+	return new HTTPTest(
+		url,
+		type,
+		headers,
+		body,
+		timeout,
+		followRedirects,
+		tls,
+		agent,
+		retry,
+		retryDelay,
+	);
 }
 
 exports.HTTPTest = HTTPTest;
