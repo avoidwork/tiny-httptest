@@ -184,6 +184,14 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("POST /raw (raw body)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/raw`, method: "post" })
+			.sendRaw("raw text")
+			.expectStatus(200)
+			.expectBody("raw text")
+			.end();
+	});
+
 	it("GET / (Basic Auth)", function () {
 		return httptest({ url: `http://user:pass@127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")

@@ -74,6 +74,10 @@ export function startServer({ port, routes, webroot } = {}) {
 		res.end(body);
 	});
 
+	app.post("/raw", (req, res) => {
+		res.send(req.body);
+	});
+
 	app.get("/(.*)", (req, res) => {
 		const rel = req.parsed.pathname.slice(1);
 		const file = webroot?.root ? resolve(webroot.root, rel) : null;
