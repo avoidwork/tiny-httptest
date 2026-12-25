@@ -187,6 +187,13 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET / (TLS options accepted)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}`, tls: { rejectUnauthorized: false } })
+			.expectStatus(200)
+			.expectValue("data", routes.get["/"])
+			.end();
+	});
+
 	it("GET /redirect (redirect not followed)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}/redirect` })
 			.expectRedirect("/")

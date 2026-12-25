@@ -175,7 +175,7 @@ function validateSchema(value, schema, path = "") {
  * HTTP test runner that captures cookies, headers, and etags for reuse.
  */
 class HTTPTest {
-	constructor(uri, method, headers, body, timeout, followRedirects = false) {
+	constructor(uri, method, headers, body, timeout, followRedirects = false, tls = {}) {
 		const parsed = new URL(uri);
 
 		this.body = EMPTY;
@@ -196,6 +196,7 @@ class HTTPTest {
 			protocol: parsed.protocol,
 			headers: headers,
 			timeout: timeout,
+			...tls,
 		};
 		this.followRedirects = followRedirects;
 		this.redirects = 0;
@@ -603,6 +604,7 @@ class HTTPTest {
  * @param {Object} [options.headers] - Request headers.
  * @param {number} [options.timeout] - Request timeout in milliseconds.
  * @param {boolean} [options.followRedirects] - Follow redirects.
+ * @param {Object} [options.tls] - TLS options (rejectUnauthorized, ca, cert, key, servername, passphrase).
  * @returns {HTTPTest} A new HTTP test instance.
  */
 function httptest({
@@ -612,6 +614,7 @@ function httptest({
 	headers = {},
 	timeout = TIMEOUT,
 	followRedirects = false,
+	tls = {},
 } = {}) {
 	const type = method.toUpperCase();
 
@@ -619,5 +622,5 @@ function httptest({
 		throw new Error(INVALID_HTTP_METHOD);
 	}
 
-	return new HTTPTest(url, type, headers, body, timeout, followRedirects);
+	return new HTTPTest(url, type, headers, body, timeout, followRedirects, tls);
 }export{HTTPTest,httptest};
