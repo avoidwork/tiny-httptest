@@ -123,6 +123,47 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /cookies (single cookie assertion)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/cookies`, timeout: timeout })
+			.cookies()
+			.expectStatus(200)
+			.expectCookie("session", "abc123")
+			.end();
+	});
+
+	it("GET /cookies (multiple cookie assertions)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/cookies`, timeout: timeout })
+			.cookies()
+			.expectStatus(200)
+			.expectCookie("session", "abc123")
+			.expectCookie("theme", "dark")
+			.end();
+	});
+
+	it("GET /cookies (cookie attribute assertion)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/cookies`, timeout: timeout })
+			.cookies()
+			.expectStatus(200)
+			.expectCookie("session", "abc123")
+			.end();
+	});
+
+	it("GET /cookies (missing cookie fails)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/cookies`, timeout: timeout })
+			.cookies()
+			.expectStatus(200)
+			.expectCookie("nonexistent", "value")
+			.end()
+			.then(
+				() => {
+					throw new Error("Expected assertion to fail");
+				},
+				(err) => {
+					assert.match(err.message, /Unexpected cookie/);
+				},
+			);
+	});
+
 	it("GET / (CORS Pre-flight)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}`, method: "OPTIONS" })
 			.cors("http://not.localhost:8001")

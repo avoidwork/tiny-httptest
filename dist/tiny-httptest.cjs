@@ -41,6 +41,10 @@ const HEADERS = "headers";
 const HEADER = "header";
 /** Expected values key. */
 const VALUES = "values";
+/** Expected cookies key. */
+const COOKIES = "cookies";
+/** Cookie type. */
+const COOKIE = "cookie";
 /** Empty string. */
 const EMPTY = "";
 /** User-Agent header name. */
@@ -112,6 +116,39 @@ const jar = new Map();
 const captured = new Map();
 /** ETag store keyed by host:port:path. */
 const etags = new Map();
+
+/**
+ * Parses a set-cookie header value into a cookie object.
+ * @param {string} value - The raw set-cookie header value.
+ * @returns {Object} The parsed cookie with name, value, and attributes.
+ */
+function parseCookie(value) {
+	const parts = value.split(";");
+	const [name, ...rest] = parts[0].split("=");
+	const cookie = {
+		name: name.trim(),
+		value: rest.join("=").trim(),
+		attributes: {},
+	};
+
+	for (const part of parts.slice(1)) {
+		const [key, val] = part.split("=");
+		cookie.attributes[key.trim().toLowerCase()] = (val || "").trim();
+	}
+
+	return cookie;
+}
+
+/**
+ * Parses one or more set-cookie header values into an array of cookie objects.
+ * @param {string|string[]} value - The set-cookie header value(s).
+ * @returns {Object[]} The parsed cookies.
+ */
+function parseCookies(value) {
+	const values = Array.isArray(value) ? value : [value];
+
+	return values.filter((v) => typeof v === "string" && v.length > 0).map(parseCookie);
+}
 
 function deepEqual(a, b) {
 	if (a === b) {
@@ -214,6 +251,7 @@ class HTTPTest {
 		this.expects.set(BODY, EMPTY);
 		this.expects.set(HEADERS, new Map());
 		this.expects.set(VALUES, new Map());
+		this.expects.set(COOKIES, new Map());
 		this.headers = {};
 		this.options = {
 			body: body,
@@ -341,10 +379,10 @@ class HTTPTest {
 			};
 
 			if (this.jar) {
-				const cookie = jar.get(`${this.options.hostname}${DELIMITER}${this.options.port}`);
+				const cookies = jar.get(`${this.options.hostname}${DELIMITER}${this.options.port}`);
 
-				if (cookie) {
-					this.options.headers.cookie = cookie;
+				if (cookies && cookies.length > 0) {
+					this.options.headers.cookie = cookies.map((c) => `${c.name}=${c.value}`).join("; ");
 				}
 			}
 
@@ -388,6 +426,12 @@ class HTTPTest {
 
 	expectBody(value = notEmpty) {
 		this.expects.set(BODY, value);
+
+		return this;
+	}
+
+	expectCookie(name, value = notEmpty) {
+		this.expects.get(COOKIES).set(name, value);
 
 		return this;
 	}
@@ -535,6 +579,22 @@ class HTTPTest {
 			.get(VALUES)
 			.forEach((v, k) => this.test(v, this.getPath(k), this.warning(BODY, v, this.getPath(k))));
 
+		const cookies = this.expects.get(COOKIES);
+
+		if (cookies.size > 0) {
+			const parsed = parseCookies(this.headers[SET_COOKIE] || EMPTY);
+
+			cookies.forEach((v, k) => {
+				const cookie = parsed.find((c) => c.name === k);
+
+				this.test(
+					v,
+					cookie ? cookie.value : undefined,
+					this.warning(COOKIE, v, cookie ? cookie.value : undefined),
+				);
+			});
+		}
+
 		const schema = this.expects.get("schema");
 
 		if (schema) {
@@ -554,7 +614,10 @@ class HTTPTest {
 		}
 
 		if (this.jar && this.headers[SET_COOKIE]) {
-			jar.set(this.options.hostname + DELIMITER + this.options.port, this.headers[SET_COOKIE]);
+			jar.set(
+				this.options.hostname + DELIMITER + this.options.port,
+				parseCookies(this.headers[SET_COOKIE]),
+			);
 		}
 
 		if (this.etag && this.headers.etag) {

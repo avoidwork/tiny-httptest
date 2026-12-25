@@ -106,6 +106,11 @@ export function startServer({ port, routes, webroot } = {}) {
 		res.end(body);
 	});
 
+	app.get("/cookies", (req, res) => {
+		res.header("set-cookie", ["session=abc123; Path=/", "theme=dark; Path=/; HttpOnly"]);
+		res.json(structured("cookies"));
+	});
+
 	app.get("/hang", () => {
 		// Never respond — used to test request cancellation
 	});
