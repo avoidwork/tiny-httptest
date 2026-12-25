@@ -33,7 +33,7 @@ describe("Implicit proofs", function () {
 	});
 
 	after(() => {
-		app.stop();
+		return app.stop();
 	});
 
 	it("GET / (captures cookie, CSRF token)", function () {
@@ -196,7 +196,7 @@ describe("Error proofs", function () {
 	});
 
 	after(() => {
-		app.stop();
+		return app.stop();
 	});
 
 	it("GET https://invalid.local.dev/ (DNS error)", function () {

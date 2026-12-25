@@ -64,9 +64,9 @@ export function startServer({ port, routes, webroot } = {}) {
 
 	app.get("/(.*)", (req, res) => {
 		const rel = req.parsed.pathname.slice(1);
-		const file = resolve(webroot.root, rel);
+		const file = webroot?.root ? resolve(webroot.root, rel) : null;
 
-		if (existsSync(file) && !req.parsed.pathname.endsWith("/")) {
+		if (file && existsSync(file) && !req.parsed.pathname.endsWith("/")) {
 			const content = readFileSync(file);
 			const etag = `"${createHash("sha1").update(content).digest("base64")}"`;
 
@@ -100,5 +100,10 @@ export function startServer({ port, routes, webroot } = {}) {
 	const server = createServer(app.route);
 	server.listen(port);
 
-	return { stop: () => server.close() };
+	return {
+		stop: () =>
+			new Promise((resolve) => {
+				server.close(() => resolve());
+			}),
+	};
 }
