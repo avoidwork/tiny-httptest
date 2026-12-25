@@ -407,6 +407,13 @@ export class HTTPTest {
 		return this;
 	}
 
+	sendRaw(arg) {
+		this.options.body = arg;
+		this.options.headers[CONTENT_LENGTH] = Buffer.byteLength(arg);
+
+		return this;
+	}
+
 	test(arg, value, err) {
 		let valid;
 
