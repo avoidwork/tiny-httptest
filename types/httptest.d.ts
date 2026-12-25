@@ -58,6 +58,7 @@ export class HTTPTest {
     json(arg?: any): this;
     process(): this;
     request(): Promise<void>;
+    requestOnce(resolve: (value?: any) => void, reject: (reason?: any) => void): void;
     reuseHeader(name: string): this;
     send(arg: any): this;
     sendRaw(arg: any): this;
