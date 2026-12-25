@@ -178,6 +178,7 @@ export class HTTPTest {
 			this.send(this.options.body);
 		}
 
+		this.aborted = false;
 		this.elapsed = 0;
 		this.jar = false;
 		this.req = null;
@@ -267,6 +268,16 @@ export class HTTPTest {
 
 			this.request().then(() => done(), done);
 		});
+	}
+
+	abort() {
+		this.aborted = true;
+
+		if (this.req) {
+			this.req.destroy(new Error("Request aborted"));
+		}
+
+		return this;
 	}
 
 	etags(state = true) {
@@ -513,7 +524,9 @@ export class HTTPTest {
 				);
 
 				this.req.on(ERROR, (err) => {
-					if (this.retry && this.retries < this.retry) {
+					if (this.aborted) {
+						reject(err);
+					} else if (this.retry && this.retries < this.retry) {
 						this.retries++;
 						setTimeout(attempt, this.retryDelay);
 					} else {
