@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
+import zlib from "node:zlib";
 import { woodland } from "woodland";
 
 export const structured = (data, status = 200, error = null) => ({
@@ -64,6 +65,13 @@ export function startServer({ port, routes, webroot } = {}) {
 
 	app.get("/redirect", (req, res) => {
 		res.status(302).header("location", "/").send("");
+	});
+
+	app.get("/gzip", (req, res) => {
+		const body = zlib.gzipSync(JSON.stringify(structured("Hello world!")));
+		res.header("content-encoding", "gzip");
+		res.header("content-type", "application/json");
+		res.end(body);
 	});
 
 	app.get("/(.*)", (req, res) => {

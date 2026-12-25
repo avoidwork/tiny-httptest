@@ -5,7 +5,7 @@
  * @license BSD-3-Clause
  * @version 4.0.13
  */
-import http from'node:http';import https from'node:https';import {URL}from'node:url';import {coerce}from'tiny-coerce';import {createRequire}from'module';/** Matches the GET, HEAD, OPTIONS allow header. */
+import http from'node:http';import https from'node:https';import zlib from'node:zlib';import {URL}from'node:url';import {coerce}from'tiny-coerce';import {createRequire}from'module';/** Matches the GET, HEAD, OPTIONS allow header. */
 /** Matches the content-type header in a comma-separated list. */
 const headersContentType = /(, )?content-type(, )?/;
 /** Matches JSON or JavaScript content types. */
@@ -366,10 +366,11 @@ class HTTPTest {
 				this.options,
 				(res) => {
 					this.res = res;
-					res.setEncoding(UTF8);
+					const encoding = res.headers["content-encoding"];
+					const chunks = [];
 
 					res.on(DATA, (chunk) => {
-						this.body += chunk;
+						chunks.push(chunk);
 					});
 
 					res.on(END, () => {
@@ -394,6 +395,17 @@ class HTTPTest {
 							return;
 						}
 
+						let body = Buffer.concat(chunks);
+
+						if (encoding === "gzip") {
+							body = zlib.gunzipSync(body);
+						} else if (encoding === "deflate") {
+							body = zlib.inflateSync(body);
+						} else if (encoding === "br") {
+							body = zlib.brotliDecompressSync(body);
+						}
+
+						this.body = body.toString(UTF8);
 						resolve();
 					});
 				},
