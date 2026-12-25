@@ -125,6 +125,52 @@ const etags = new Map();function deepEqual(a, b) {
 	return true;
 }
 
+function validateSchema(value, schema, path = "") {
+	const errors = [];
+
+	if (schema.type) {
+		const type = Array.isArray(value) ? "array" : typeof value;
+
+		if (type === "object" && value === null) {
+			if (schema.type !== "null") {
+				errors.push(`${path || "value"} expected ${schema.type}, received null`);
+			}
+		} else if (type !== schema.type) {
+			errors.push(`${path || "value"} expected ${schema.type}, received ${type}`);
+		}
+	}
+
+	if (schema.enum && !schema.enum.some((i) => deepEqual(i, value))) {
+		errors.push(`${path || "value"} not in enum`);
+	}
+
+	if (schema.type === "object" && value && typeof value === OBJECT) {
+		if (schema.required) {
+			for (const key of schema.required) {
+				if (!Object.prototype.hasOwnProperty.call(value, key)) {
+					errors.push(`${path ? `${path}.` : ""}${key} is required`);
+				}
+			}
+		}
+
+		if (schema.properties) {
+			for (const [key, sub] of Object.entries(schema.properties)) {
+				if (Object.prototype.hasOwnProperty.call(value, key)) {
+					errors.push(...validateSchema(value[key], sub, `${path ? `${path}.` : ""}${key}`));
+				}
+			}
+		}
+	}
+
+	if (schema.type === "array" && Array.isArray(value) && schema.items) {
+		for (let i = 0; i < value.length; i++) {
+			errors.push(...validateSchema(value[i], schema.items, `${path}[${i}]`));
+		}
+	}
+
+	return errors;
+}
+
 /**
  * HTTP test runner that captures cookies, headers, and etags for reuse.
  */
@@ -305,6 +351,13 @@ class HTTPTest {
 		return this;
 	}
 
+	expectSchema(schema) {
+		this.expectJson();
+		this.expects.set("schema", schema);
+
+		return this;
+	}
+
 	getPath(arg) {
 		const parts = arg
 			.replace(/\[(\d+)\]/g, ".$1")
@@ -372,6 +425,16 @@ class HTTPTest {
 		this.expects
 			.get(VALUES)
 			.forEach((v, k) => this.test(v, this.getPath(k), this.warning(BODY, v, this.getPath(k))));
+
+		const schema = this.expects.get("schema");
+
+		if (schema) {
+			const errors = validateSchema(this.body, schema);
+
+			if (errors.length > 0) {
+				throw new Error(`Schema validation failed: ${errors.join(", ")}`);
+			}
+		}
 
 		if (this.capture.size > 0) {
 			this.capture.forEach((k) => {

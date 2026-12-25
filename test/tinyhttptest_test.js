@@ -164,6 +164,29 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /nested (schema validation)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectSchema({
+				type: "object",
+				required: ["data", "error", "links", "status"],
+				properties: {
+					data: {
+						type: "object",
+						required: ["items", "pagination"],
+						properties: {
+							items: {
+								type: "array",
+								items: { type: "object", properties: { id: { type: "number" } } },
+							},
+							pagination: { type: "object", properties: { total: { type: "number" } } },
+						},
+					},
+				},
+			})
+			.end();
+	});
+
 	it("GET /redirect (redirect not followed)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}/redirect` })
 			.expectRedirect("/")
