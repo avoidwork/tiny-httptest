@@ -321,6 +321,62 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET /hang (abort rejects)", function () {
+		const test = httptest({ url: `http://127.0.0.1:${port}/hang`, timeout: timeout });
+
+		const promise = test.end();
+
+		setTimeout(() => test.abort(), 50);
+
+		return promise.catch((err) => {
+			assert.strictEqual(err.message, "Request aborted");
+		});
+	});
+
+	it("GET / (abort after completion is a no-op)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectStatus(200)
+			.end()
+			.then((instance) => {
+				assert.strictEqual(instance.abort(), instance);
+			});
+	});
+
+	it("GET / (beforeRequest injects header)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.beforeRequest((options) => {
+				options.headers["x-test-header"] = "injected";
+			})
+			.expectStatus(200)
+			.expectValue("data", routes.get["/"])
+			.end();
+	});
+
+	it("GET / (afterResponse inspects response)", function () {
+		let inspected = false;
+
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.afterResponse((instance) => {
+				inspected = instance.status === 200;
+			})
+			.expectStatus(200)
+			.expectValue("data", routes.get["/"])
+			.end()
+			.then(() => {
+				assert.strictEqual(inspected, true);
+			});
+	});
+
+	it("GET / (async beforeRequest hook)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.beforeRequest(async () => {
+				await new Promise((resolve) => setTimeout(resolve, 10));
+			})
+			.expectStatus(200)
+			.expectValue("data", routes.get["/"])
+			.end();
+	});
+
 	it("GET https://google.com/ (HTTPS)", function () {
 		return httptest({ url: "https://google.com/", timeout: timeout }).expectStatus(301).end();
 	});
