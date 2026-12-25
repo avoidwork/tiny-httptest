@@ -66,7 +66,6 @@
   },
   "dependencies": {
     "btoa": "^1.2.1",
-    "tiny-coerce": "^4.0.0",
-    "woodland": "^22.4.2"
+    "tiny-coerce": "^4.0.0"
   }
 }
