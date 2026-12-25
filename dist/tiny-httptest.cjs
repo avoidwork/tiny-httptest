@@ -447,7 +447,11 @@ class HTTPTest {
 		const responseTime = this.expects.get("responseTime");
 
 		if (responseTime) {
-			this.test(responseTime, this.elapsed, this.warning("response time", responseTime, this.elapsed));
+			this.test(
+				responseTime,
+				this.elapsed,
+				this.warning("response time", responseTime, this.elapsed),
+			);
 		}
 
 		if (this.status >= 400) {
