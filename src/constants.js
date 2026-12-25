@@ -14,6 +14,10 @@ export const HEADERS = "headers";
 export const HEADER = "header";
 /** Expected values key. */
 export const VALUES = "values";
+/** Expected cookies key. */
+export const COOKIES = "cookies";
+/** Cookie type. */
+export const COOKIE = "cookie";
 /** Empty string. */
 export const EMPTY = "";
 /** User-Agent header name. */
