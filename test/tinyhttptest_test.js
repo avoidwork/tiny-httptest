@@ -230,6 +230,14 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("POST /form (multipart form)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/form`, method: "post" })
+			.form({ name: "value" })
+			.expectStatus(200)
+			.expectBody(/name="name"/)
+			.end();
+	});
+
 	it("GET / (status range 2xx)", function () {
 		return httptest({ url: `http://127.0.0.1:${port}` })
 			.expectStatusRange(200, 299)

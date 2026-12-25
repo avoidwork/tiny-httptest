@@ -192,7 +192,16 @@ function validateSchema(value, schema, path = "") {
  * HTTP test runner that captures cookies, headers, and etags for reuse.
  */
 class HTTPTest {
-	constructor(uri, method, headers, body, timeout, followRedirects = false, tls = {}, agent = null) {
+	constructor(
+		uri,
+		method,
+		headers,
+		body,
+		timeout,
+		followRedirects = false,
+		tls = {},
+		agent = null,
+	) {
 		const parsed = new node_url.URL(uri);
 
 		this.body = EMPTY;
@@ -579,6 +588,26 @@ class HTTPTest {
 	sendRaw(arg) {
 		this.options.body = arg;
 		this.options.headers[CONTENT_LENGTH] = Buffer.byteLength(arg);
+
+		return this;
+	}
+
+	form(fields = {}) {
+		const boundary = `----tinyhttptest${Date.now().toString(16)}`;
+		const parts = [];
+
+		for (const [name, value] of Object.entries(fields)) {
+			parts.push(`--${boundary}\r\n`);
+			parts.push(`Content-Disposition: form-data; name="${name}"\r\n\r\n`);
+			parts.push(`${value}\r\n`);
+		}
+
+		parts.push(`--${boundary}--\r\n`);
+		const body = parts.join("");
+
+		this.options.body = body;
+		this.options.headers[CONTENT_TYPE] = `multipart/form-data; boundary=${boundary}`;
+		this.options.headers[CONTENT_LENGTH] = Buffer.byteLength(body);
 
 		return this;
 	}
