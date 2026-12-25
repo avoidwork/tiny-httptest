@@ -192,6 +192,13 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET / (status range 2xx)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectStatusRange(200, 299)
+			.expectValue("data", routes.get["/"])
+			.end();
+	});
+
 	it("GET / (Basic Auth)", function () {
 		return httptest({ url: `http://user:pass@127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")

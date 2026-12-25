@@ -270,6 +270,12 @@ class HTTPTest {
 		return this;
 	}
 
+	expectStatusRange(min, max) {
+		this.expects.set(STATUS, (v) => v >= min && v <= max);
+
+		return this;
+	}
+
 	expectRedirect(location) {
 		this.expects.set(STATUS, (v) => v >= 300 && v < 400);
 
