@@ -199,6 +199,13 @@ describe("Implicit proofs", function () {
 			.end();
 	});
 
+	it("GET / (order-insensitive object comparison)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}` })
+			.expectStatus(200)
+			.expectBody({ status: 200, links: [], error: null, data: "Hello world!" })
+			.end();
+	});
+
 	it("GET / (Basic Auth)", function () {
 		return httptest({ url: `http://user:pass@127.0.0.1:${port}` })
 			.cors("http://not.localhost:8001")
