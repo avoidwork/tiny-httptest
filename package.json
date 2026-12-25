@@ -25,7 +25,6 @@
     "test-setup": "mkdir -p test/www/assets/css && printf 'body { color: #333; }\\n' > test/www/assets/css/style.css",
     "test": "npm run lint && npm run build && node --test --experimental-test-coverage test/*.js",
     "test:watch": "node --test --watch test/*.js",
-    "types": "npx -p typescript tsc src/httptest.js --declaration --allowJs --emitDeclarationOnly --outDir types",
     "prepare": "husky",
     "postinstall": "npm run test-setup"
   },
