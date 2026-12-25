@@ -1,5 +1,6 @@
 import http from "node:http";
 import https from "node:https";
+import zlib from "node:zlib";
 import { URL } from "node:url";
 import { coerce } from "tiny-coerce";
 import { headersContentType, maybeJsonHeader, notEmpty, quoted } from "./regex.js";
@@ -315,10 +316,11 @@ export class HTTPTest {
 				this.options,
 				(res) => {
 					this.res = res;
-					res.setEncoding(UTF8);
+					const encoding = res.headers["content-encoding"];
+					const chunks = [];
 
 					res.on(DATA, (chunk) => {
-						this.body += chunk;
+						chunks.push(chunk);
 					});
 
 					res.on(END, () => {
@@ -343,6 +345,17 @@ export class HTTPTest {
 							return;
 						}
 
+						let body = Buffer.concat(chunks);
+
+						if (encoding === "gzip") {
+							body = zlib.gunzipSync(body);
+						} else if (encoding === "deflate") {
+							body = zlib.inflateSync(body);
+						} else if (encoding === "br") {
+							body = zlib.brotliDecompressSync(body);
+						}
+
+						this.body = body.toString(UTF8);
 						resolve();
 					});
 				},

@@ -9,6 +9,7 @@
 
 var http = require('node:http');
 var https = require('node:https');
+var zlib = require('node:zlib');
 var node_url = require('node:url');
 var tinyCoerce = require('tiny-coerce');
 var module$1 = require('module');
@@ -382,10 +383,11 @@ class HTTPTest {
 				this.options,
 				(res) => {
 					this.res = res;
-					res.setEncoding(UTF8);
+					const encoding = res.headers["content-encoding"];
+					const chunks = [];
 
 					res.on(DATA, (chunk) => {
-						this.body += chunk;
+						chunks.push(chunk);
 					});
 
 					res.on(END, () => {
@@ -410,6 +412,17 @@ class HTTPTest {
 							return;
 						}
 
+						let body = Buffer.concat(chunks);
+
+						if (encoding === "gzip") {
+							body = zlib.gunzipSync(body);
+						} else if (encoding === "deflate") {
+							body = zlib.inflateSync(body);
+						} else if (encoding === "br") {
+							body = zlib.brotliDecompressSync(body);
+						}
+
+						this.body = body.toString(UTF8);
 						resolve();
 					});
 				},
