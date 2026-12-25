@@ -11,6 +11,10 @@ const port = 8000,
 	routes = {
 		get: {
 			"/": "Hello world!",
+			"/nested": {
+				items: [{ id: 42 }],
+				pagination: { total: 100 },
+			},
 		},
 		post: {
 			"/": (req) => req.body,
@@ -149,6 +153,14 @@ describe("Implicit proofs", function () {
 			.expectValue("data", null)
 			.expectValue("error", /\w+/)
 			.expectValue("status", 404)
+			.end();
+	});
+
+	it("GET /nested (nested JSON path)", function () {
+		return httptest({ url: `http://127.0.0.1:${port}/nested` })
+			.expectStatus(200)
+			.expectValue("data.items[0].id", 42)
+			.expectValue("data.pagination.total", 100)
 			.end();
 	});
 

@@ -257,6 +257,24 @@ class HTTPTest {
 		return this;
 	}
 
+	getPath(arg) {
+		const parts = arg
+			.replace(/\[(\d+)\]/g, ".$1")
+			.split(".")
+			.filter((i) => i.length > 0);
+		let result = this.body;
+
+		for (const part of parts) {
+			if (result === null || result === undefined || typeof result !== OBJECT) {
+				return undefined;
+			}
+
+			result = result[part];
+		}
+
+		return result;
+	}
+
 	json(arg = undefined) {
 		this.options.headers[CONTENT_TYPE] = APPLICATION_JSON;
 
@@ -289,11 +307,7 @@ class HTTPTest {
 		this.expects
 			.get(HEADERS)
 			.forEach((v, k) =>
-				this.test(
-					v,
-					this.headers[k],
-					this.warning(`${HEADER} "${k}"`, v, coerce(this.headers[k])),
-				),
+				this.test(v, this.headers[k], this.warning(`${HEADER} "${k}"`, v, coerce(this.headers[k]))),
 			);
 
 		if (this.body && maybeJsonHeader.test(this.headers[CONTENT_TYPE] || EMPTY)) {
@@ -309,7 +323,7 @@ class HTTPTest {
 
 		this.expects
 			.get(VALUES)
-			.forEach((v, k) => this.test(v, this.body[k], this.warning(BODY, v, this.body[k])));
+			.forEach((v, k) => this.test(v, this.getPath(k), this.warning(BODY, v, this.getPath(k))));
 
 		if (this.capture.size > 0) {
 			this.capture.forEach((k) => {
