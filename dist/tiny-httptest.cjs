@@ -15,58 +15,106 @@ var module$1 = require('module');
 
 var _documentCurrentScript = typeof document !== 'undefined' ? document.currentScript : null;
 var _isNode = typeof document === 'undefined' || (typeof module === 'object' && module !== null && typeof module.require === 'function');
+/** Matches the GET, HEAD, OPTIONS allow header. */
+/** Matches the content-type header in a comma-separated list. */
 const headersContentType = /(, )?content-type(, )?/;
+/** Matches JSON or JavaScript content types. */
 const maybeJsonHeader =
 	/^(application\/(json|(x-)?javascript)|text\/(javascript|x-javascript|x-json))/;
+/** Matches any non-empty value. */
 const notEmpty = /\w+/;
+/** Matches a quoted string. */
 const quoted = /^".*"$/;
 
 const require$1 = module$1.createRequire((_isNode ? require('u' + 'rl').pathToFileURL(__filename).href : (_documentCurrentScript && _documentCurrentScript.tagName.toUpperCase() === 'SCRIPT' && _documentCurrentScript.src || new URL('tiny-httptest.cjs', document.baseURI).href)));
 const pkg = require$1("../package.json");
 const { homepage, version } = pkg;
 
+/** HTTP response status key. */
 const STATUS = "status";
+/** HTTP response body key. */
 const BODY = "body";
+/** HTTP response headers key. */
 const HEADERS = "headers";
+/** HTTP response header key. */
 const HEADER = "header";
+/** Expected values key. */
 const VALUES = "values";
+/** Empty string. */
 const EMPTY = "";
+/** User-Agent header name. */
 const USER_AGENT = "user-agent";
+/** User-Agent header value. */
 const USER_AGENT_VALUE = `tiny-httptest bot/${version} (${homepage})`;
+/** Application JSON content type. */
 const APPLICATION_JSON = "application/json";
+/** Boolean true string. */
 const TRUE = "true";
+/** Access-Control-Allow-Origin header name. */
 const ACCESS_CONTROL_ALLOW_ORIGIN = "access-control-allow-origin";
+/** Access-Control-Request-Headers header name. */
 const ACCESS_CONTROL_REQUEST_HEADERS = "access-control-request-headers";
+/** Access-Control-Allow-Headers header name. */
 const ACCESS_CONTROL_ALLOW_HEADERS = "access-control-allow-headers";
+/** Access-Control-Allow-Credentials header name. */
 const ACCESS_CONTROL_ALLOW_CREDENTIALS = "access-control-allow-credentials";
+/** Access-Control-Expose-Headers header name. */
 const ACCESS_CONTROL_EXPOSE_HEADERS = "access-control-expose-headers";
+/** Content-Type header name. */
 const CONTENT_TYPE = "content-type";
+/** OPTIONS HTTP method. */
 const OPTIONS = "OPTIONS";
+/** If-None-Match header name. */
 const IF_NONE_MATCH = "if-none-match";
+/** Set-Cookie header name. */
 const SET_COOKIE = "set-cookie";
+/** URL delimiter. */
 const DELIMITER = ":";
+/** HTTP protocol. */
 const HTTP = "http";
+/** UTF-8 encoding. */
 const UTF8 = "utf8";
+/** Data event name. */
 const DATA = "data";
+/** End event name. */
 const END = "end";
+/** Error event name. */
 const ERROR = "error";
+/** String type. */
 const STRING = "string";
+/** Content-Length header name. */
 const CONTENT_LENGTH = "content-length";
+/** Object type. */
 const OBJECT = "object";
+/** GET HTTP method. */
 const GET = "GET";
+/** Default request timeout in milliseconds. */
 const TIMEOUT = 30000;
+/** Default localhost URL. */
 const LOCALHOST = "http://localhost";
+/** Invalid HTTP method error message. */
 const INVALID_HTTP_METHOD = "Invalid HTTP method";
+/** Unexpected value error message template. */
 const UNEXPECTED_TYPE_A_B = "Unexpected %TYPE value: %A !== %B";
+/** Type placeholder. */
 const TYPE = "%TYPE";
+/** A placeholder. */
 const A = "%A";
+/** B placeholder. */
 const B = "%B";
+/** Basic auth header template. */
 const BASIC = "Basic %A";
 
+/** Cookie jar store keyed by host:port. */
 const jar = new Map();
+/** Captured header store keyed by header name. */
 const captured = new Map();
+/** ETag store keyed by host:port:path. */
 const etags = new Map();
 
+/**
+ * HTTP test runner that captures cookies, headers, and etags for reuse.
+ */
 class HTTPTest {
 	constructor(uri, method, headers, body, timeout) {
 		const parsed = new node_url.URL(uri);
@@ -396,6 +444,16 @@ class HTTPTest {
 	}
 }
 
+/**
+ * Creates an HTTP test instance.
+ * @param {Object} [options] - Test options.
+ * @param {string} [options.url] - URL to request.
+ * @param {string} [options.method] - HTTP method.
+ * @param {*} [options.body] - Request body.
+ * @param {Object} [options.headers] - Request headers.
+ * @param {number} [options.timeout] - Request timeout in milliseconds.
+ * @returns {HTTPTest} A new HTTP test instance.
+ */
 function httptest({
 	url = LOCALHOST,
 	method = GET,

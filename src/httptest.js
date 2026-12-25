@@ -44,6 +44,9 @@ import {
 } from "./constants.js";
 import { captured, etags, jar } from "./shared.js";
 
+/**
+ * HTTP test runner that captures cookies, headers, and etags for reuse.
+ */
 export class HTTPTest {
 	constructor(uri, method, headers, body, timeout) {
 		const parsed = new URL(uri);
@@ -376,6 +379,16 @@ export class HTTPTest {
 	}
 }
 
+/**
+ * Creates an HTTP test instance.
+ * @param {Object} [options] - Test options.
+ * @param {string} [options.url] - URL to request.
+ * @param {string} [options.method] - HTTP method.
+ * @param {*} [options.body] - Request body.
+ * @param {Object} [options.headers] - Request headers.
+ * @param {number} [options.timeout] - Request timeout in milliseconds.
+ * @returns {HTTPTest} A new HTTP test instance.
+ */
 export function httptest({
 	url = LOCALHOST,
 	method = GET,
