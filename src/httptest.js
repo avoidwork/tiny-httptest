@@ -45,6 +45,35 @@ import {
 } from "./constants.js";
 import { captured, etags, jar } from "./shared.js";
 
+function deepEqual(a, b) {
+	if (a === b) {
+		return true;
+	}
+
+	if (a === null || b === null || typeof a !== OBJECT || typeof b !== OBJECT) {
+		return false;
+	}
+
+	if (Array.isArray(a) !== Array.isArray(b)) {
+		return false;
+	}
+
+	const aKeys = Object.keys(a),
+		bKeys = Object.keys(b);
+
+	if (aKeys.length !== bKeys.length) {
+		return false;
+	}
+
+	for (const key of aKeys) {
+		if (!Object.prototype.hasOwnProperty.call(b, key) || !deepEqual(a[key], b[key])) {
+			return false;
+		}
+	}
+
+	return true;
+}
+
 /**
  * HTTP test runner that captures cookies, headers, and etags for reuse.
  */
@@ -432,7 +461,7 @@ export class HTTPTest {
 		} else if (arg instanceof RegExp) {
 			valid = arg !== void 0 && arg.test(value);
 		} else if (typeof arg === OBJECT && typeof value === OBJECT) {
-			valid = JSON.stringify(arg, null, 0) === JSON.stringify(value, null, 0);
+			valid = deepEqual(arg, value);
 		} else if (!isNaN(arg) && !isNaN(value)) {
 			valid = Number(arg) === Number(value);
 		} else {
