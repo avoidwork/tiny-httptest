@@ -188,34 +188,6 @@ Processes the response of the `HTTPTest` instance.
 
 Validates that `arg` is equal to or passes the `value` test, throwing an `Error` with `err` as the message if invalid.
 
-## Testing
-
-Run `npm run test-setup` after installing modules, then `npm test` (which runs lint, build, and the test suite with coverage).
-
-```console
-  Implicit proofs
-    ✔ GET / (captures cookie, CSRF token)
-    ✔ GET /cookies (single cookie assertion)
-    ✔ GET /nested (body contains partial object)
-    ✔ GET /redirect (redirect followed)
-    ✔ GET /gzip (decompressed)
-    ✔ GET /binary (captured as Buffer)
-    ✔ GET /flaky (retry on 5xx succeeds)
-    ✔ GET / (beforeRequest injects header)
-    ✔ GET / (afterResponse inspects response)
-    ✔ GET /assets/css/style.css (ETag)
-    ✔ GET /hang (abort rejects)
-    ...
-
-  Error proofs
-    ✔ INVALID / (Invalid HTTP method)
-    ✔ GET /hello (Error thrown)
-    ✔ GET /assets/css/style.css (Invalid 404)
-    ...
-
-  48 tests, 47 passing
-```
-
 ## License
 
 Copyright (c) 2026 Jason Mulligan
