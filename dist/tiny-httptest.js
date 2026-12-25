@@ -229,6 +229,8 @@ class HTTPTest {
 			this.send(this.options.body);
 		}
 
+		this.after = null;
+		this.before = null;
 		this.elapsed = 0;
 		this.jar = false;
 		this.req = null;
@@ -239,6 +241,18 @@ class HTTPTest {
 		this.reuse = new Set();
 		this.start = 0;
 		this.status = 0;
+	}
+
+	afterResponse(fn) {
+		this.after = fn;
+
+		return this;
+	}
+
+	beforeRequest(fn) {
+		this.before = fn;
+
+		return this;
 	}
 
 	captureHeader(name) {
@@ -283,7 +297,18 @@ class HTTPTest {
 				} else {
 					try {
 						this.process();
-						resolve(this);
+
+						if (this.after) {
+							const after = this.after(this);
+
+							if (after && typeof after.then === "function") {
+								after.then(() => resolve(this), reject);
+							} else {
+								resolve(this);
+							}
+						} else {
+							resolve(this);
+						}
 					} catch (e) {
 						reject(e);
 					}
@@ -507,7 +532,21 @@ class HTTPTest {
 		return new Promise((resolve, reject) => {
 			const attempt = () => {
 				this.start = Date.now();
-				this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(
+				const before = this.before ? this.before(this.options) : null;
+
+				if (before && typeof before.then === "function") {
+					before.then(() => this.requestOnce(resolve, reject), reject);
+				} else {
+					this.requestOnce(resolve, reject);
+				}
+			};
+
+			attempt();
+		});
+	}
+
+	requestOnce(resolve, reject) {
+		this.req = (this.options.protocol === `${HTTP}${DELIMITER}` ? http : https).request(
 					this.options,
 					(res) => {
 						this.res = res;
@@ -542,7 +581,7 @@ class HTTPTest {
 
 							if (this.retry && status >= 500 && this.retries < this.retry) {
 								this.retries++;
-								setTimeout(attempt, this.retryDelay);
+								setTimeout(() => this.request().then(resolve, reject), this.retryDelay);
 								return;
 							}
 
@@ -565,7 +604,7 @@ class HTTPTest {
 				this.req.on(ERROR, (err) => {
 					if (this.retry && this.retries < this.retry) {
 						this.retries++;
-						setTimeout(attempt, this.retryDelay);
+						setTimeout(() => this.request().then(resolve, reject), this.retryDelay);
 					} else {
 						reject(err);
 					}
@@ -576,10 +615,6 @@ class HTTPTest {
 				}
 
 				this.req.end();
-			};
-
-			attempt();
-		});
 	}
 
 	reuseHeader(name) {
