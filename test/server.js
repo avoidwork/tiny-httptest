@@ -62,6 +62,10 @@ export function startServer({ port, routes, webroot } = {}) {
 		}
 	}
 
+	app.get("/redirect", (req, res) => {
+		res.status(302).header("location", "/").send("");
+	});
+
 	app.get("/(.*)", (req, res) => {
 		const rel = req.parsed.pathname.slice(1);
 		const file = webroot?.root ? resolve(webroot.root, rel) : null;
